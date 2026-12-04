@@ -1,5 +1,5 @@
 /**
- * @file octoled.ino
+ * @file main.cpp
  * @brief 3D-printer status indicator on an addressable LED strip (WS2812B).
  *
  * Polls the OctoPrint REST API every api_mtbs milliseconds and renders the
@@ -12,6 +12,7 @@
  * fields are filled in and stops the build with a clear error if not.
  */
 
+#include <Arduino.h>
 #include <OctoPrintAPI.h>
 #include <ESP8266WiFi.h>
 #include <WiFiClient.h>
@@ -20,6 +21,11 @@
 #include "secrets.h"
 #include "errors.h"
 #include "logger.h"
+
+PrinterStatus getPrinterStatus(float& completion);
+void LEDsController(PrinterStatus status, float completion);
+void solid(float completion, byte color, byte brightness, bool blink, bool borders);
+CHSV getBorderColor(byte color);
 
 /** Number of LEDs in the strip. */
 #define NUM_LEDS 23
@@ -105,8 +111,10 @@ void setup() {
     static byte connection_retry = 0;
     delay(1000);
     Serial.print(".");  // visual waiting ticker, not a log message
-    leds[(NUM_LEDS / 2) - connection_retry] = CRGB(0, 0, 255);
-    leds[(NUM_LEDS / 2) + connection_retry] = CRGB(0, 0, 255);
+    if (connection_retry <= NUM_LEDS / 2) {
+      leds[(NUM_LEDS / 2) - connection_retry] = CRGB(0, 0, 255);
+      leds[(NUM_LEDS / 2) + connection_retry] = CRGB(0, 0, 255);
+    }
     FastLED.show();
     if (connection_retry == NUM_LEDS) {
       LOG_ERROR("WiFi failed to connect within the allotted time, rebooting ESP");
@@ -190,6 +198,11 @@ PrinterStatus getPrinterStatus(float& completion) {
     }
   }
 
+  if (WiFi.status() != WL_CONNECTED) {
+    status = PrinterStatus::NOT_CONNECTED;
+    api_lasttime = 0;  // poll right after reconnect
+  }
+
   completion = lastCompletion;
   return status;
 }
@@ -241,40 +254,23 @@ void solid(float completion, byte color, byte brightness, bool blink, bool borde
 
   static uint32_t timer;
   const int DELAY = (brightness < 255) ? 1000 : 500;
-  const int PROGRESS = NUM_LEDS * (completion - 2) / 100;
-  int sub_progress = (int(completion) - completion) * 100;
-  if (sub_progress != 0) {
-    if (sub_progress < 50) sub_progress = -sub_progress;
-    else completion--;
-    sub_progress = sub_progress * 255 / 100;
-  }
+  const float lit = constrain(completion, 0.0f, 100.0f) * NUM_LEDS / 100.0f;
+  const int full = (int)lit;
+  const uint8_t frac = (lit - full) * 255;
 
-  if (!blink) {
-    fill_solid(leds, PROGRESS, CHSV(color, 255, brightness));
-    if (completion < 100) leds[PROGRESS] = CHSV(color, 255, sub_progress);
-    if (borders) {
-      leds[0] = getBorderColor(color);
-      leds[NUM_LEDS - 1] = leds[0];
-    }
-    FastLED.show();
-  } else {
-    if (millis() - timer < DELAY) {
-      fill_solid(leds, NUM_LEDS, 0);
-      if (borders) {
-        leds[0] = getBorderColor(color);
-        leds[NUM_LEDS - 1] = leds[0];
-      }
-    } else {
-      fill_solid(leds, PROGRESS, CHSV(color, 255, brightness));
-      leds[PROGRESS] = CHSV(color, 255, sub_progress);
-      if (borders) {
-        leds[0] = getBorderColor(color);
-        leds[NUM_LEDS - 1] = leds[0];
-      }
-    }
-    FastLED.show();
-    if (millis() - timer > DELAY * 2) timer = millis();
+  if (blink && millis() - timer > DELAY * 2) timer = millis();
+  const bool offPhase = blink && millis() - timer < DELAY;
+
+  fill_solid(leds, NUM_LEDS, CRGB::Black);
+  if (!offPhase) {
+    fill_solid(leds, full, CHSV(color, 255, brightness));
+    if (full < NUM_LEDS) leds[full] = CHSV(color, 255, scale8(frac, brightness));
   }
+  if (borders) {
+    leds[0] = getBorderColor(color);
+    leds[NUM_LEDS - 1] = leds[0];
+  }
+  FastLED.show();
 }
 
 /**

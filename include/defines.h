@@ -16,7 +16,7 @@
  * compiler will flag an incomplete switch when a status is added.
  *
  * The order of values matters: it's used as an index into the STYLES[]
- * table in octoled.ino. When adding a new status, append it to the end of
+ * table in main.cpp. When adding a new status, append it to the end of
  * both this enum and STYLES[] in sync.
  */
 enum class PrinterStatus {
@@ -45,8 +45,12 @@ enum class PrinterStatus {
  *         behavior.
  */
 inline PrinterStatus parsePrinterStatus(const String& apiState, float completion) {
-  if (apiState == "Printing")               return PrinterStatus::PRINTING;
-  if (apiState == "Paused")                 return PrinterStatus::PAUSED;
+  if (apiState == "Printing" || apiState == "Printing from SD" ||
+      apiState == "Starting" || apiState == "Starting print from SD" ||
+      apiState == "Resuming" || apiState == "Finishing" ||
+      apiState == "Cancelling")             return PrinterStatus::PRINTING;
+  if (apiState == "Pausing" || apiState == "Paused") return PrinterStatus::PAUSED;
+  if (apiState == "Error")                  return PrinterStatus::OFFLINE_AFTER_ERROR;
   if (apiState == "Offline after error")    return PrinterStatus::OFFLINE_AFTER_ERROR;
   if (apiState == "Offline")                return PrinterStatus::OFFLINE;
   if (apiState == "Operational") {
