@@ -21,14 +21,14 @@ On boot, while connecting to Wi-Fi, the strip blinks blue outward from the cente
 ## Hardware
 
 - ESP8266 (NodeMCU, Wemos D1 mini, etc.)
-- Addressable WS2812B LED strip, 23 LEDs by default (see `NUM_LEDS` in `octoled.ino`)
-- Strip data line connected to `D4`/`GPIO2` (see `LED_PIN` in `octoled.ino`)
+- Addressable WS2812B LED strip, 23 LEDs by default (see `NUM_LEDS` in `main.cpp`)
+- Strip data line connected to `D4`/`GPIO2` (see `LED_PIN` in `main.cpp`)
 
 ## Project structure
 
 | File                | Purpose                                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------- |
-| `octoled.ino`       | Main logic: polling OctoPrint, rendering status on the strip                                   |
+| `main.cpp`       | Main logic: polling OctoPrint, rendering status on the strip                                   |
 | `defines.h`         | Printer status enum and OctoPrint API response parsing                                         |
 | `secrets.h`         | Your personal connection details (Wi-Fi, OctoPrint) — **not committed**                        |
 | `secrets.h.example` | Template for `secrets.h` — empty placeholders, safe to commit                                  |
@@ -36,6 +36,8 @@ On boot, while connecting to Wi-Fi, the strip blinks blue outward from the cente
 | `logger.h`          | Leveled logging (DEBUG/INFO/WARNING/ERROR)                                                     |
 
 ## Setup
+
+Copy the template first: `cp include/secrets.h.example include/secrets.h`
 
 1. Open `secrets.h` and fill in all the fields with your own values:
 
@@ -49,14 +51,14 @@ On boot, while connecting to Wi-Fi, the strip blinks blue outward from the cente
 3. Install dependencies in Arduino IDE / PlatformIO:
 
    - [FastLED](https://github.com/FastLED/FastLED)
-   - [OctoPrintAPI](https://github.com/stefanboehm/OctoPrintAPI)
+   - [OctoPrintAPI](https://github.com/chunkysteveo/OctoPrintAPI)
    - [ESP8266 board support](https://github.com/esp8266/Arduino)
 
-4. Flash `octoled.ino` to the device.
+4. Flash `main.cpp` to the device.
 
 ## Logging
 
-By default, `INFO`-level messages and above are printed to the Serial port (115200 baud). To change the level — for debugging, for example — add this before `#include "logger.h"` in `octoled.ino`:
+By default, `INFO`-level messages and above are printed to the Serial port (115200 baud). To change the level — for debugging, for example — add this before `#include "logger.h"` in `main.cpp`:
 
 ```cpp
 #define LOG_LEVEL LOG_LEVEL_DEBUG  // maximum detail
@@ -71,3 +73,11 @@ Available levels: `LOG_LEVEL_DEBUG`, `LOG_LEVEL_INFO`, `LOG_LEVEL_WARNING`, `LOG
 ## License
 
 [MIT](LICENSE)
+
+## PlatformIO
+
+```bash
+pio run                 # build
+pio run -t upload       # flash
+pio device monitor      # serial log
+```

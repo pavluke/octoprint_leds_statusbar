@@ -21,14 +21,14 @@
 ## Железо
 
 - ESP8266 (NodeMCU/Wemos D1 mini и т.п.)
-- Адресная LED-лента WS2812B, по умолчанию 23 диода (см. `NUM_LEDS` в `octoled.ino`)
-- Данные ленты подключены к пину `D4`/`GPIO2` (см. `LED_PIN` в `octoled.ino`)
+- Адресная LED-лента WS2812B, по умолчанию 23 диода (см. `NUM_LEDS` в `main.cpp`)
+- Данные ленты подключены к пину `D4`/`GPIO2` (см. `LED_PIN` в `main.cpp`)
 
 ## Структура проекта
 
 | Файл                | Назначение                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------- |
-| `octoled.ino`       | Основная логика: опрос OctoPrint, отрисовка статуса на ленте                                    |
+| `main.cpp`       | Основная логика: опрос OctoPrint, отрисовка статуса на ленте                                    |
 | `defines.h`         | Enum статусов принтера и разбор ответа OctoPrint API                                            |
 | `secrets.h`         | Твои личные данные подключения (Wi-Fi, OctoPrint) — **не коммитится**                           |
 | `secrets.h.example` | Шаблон для `secrets.h` — пустые поля, безопасно коммитится                                      |
@@ -36,6 +36,8 @@
 | `logger.h`          | Логирование по уровням (DEBUG/INFO/WARNING/ERROR)                                               |
 
 ## Настройка
+
+Сначала скопируйте шаблон: `cp include/secrets.h.example include/secrets.h`
 
 1. Открой `secrets.h` и заполни все поля своими значениями:
 
@@ -49,14 +51,14 @@
 3. Установи зависимости в Arduino IDE / PlatformIO:
 
    - [FastLED](https://github.com/FastLED/FastLED)
-   - [OctoPrintAPI](https://github.com/stefanboehm/OctoPrintAPI)
+   - [OctoPrintAPI](https://github.com/chunkysteveo/OctoPrintAPI)
    - [ESP8266 board support](https://github.com/esp8266/Arduino)
 
-4. Залей `octoled.ino` на устройство.
+4. Залей `main.cpp` на устройство.
 
 ## Логирование
 
-По умолчанию в Serial-порт (115200 baud) пишутся сообщения уровня `INFO` и выше. Чтобы изменить уровень — например, для отладки — добавь перед `#include "logger.h"` в `octoled.ino`:
+По умолчанию в Serial-порт (115200 baud) пишутся сообщения уровня `INFO` и выше. Чтобы изменить уровень — например, для отладки — добавь перед `#include "logger.h"` в `main.cpp`:
 
 ```cpp
 #define LOG_LEVEL LOG_LEVEL_DEBUG  // максимальная детализация
@@ -71,3 +73,11 @@
 ## Лицензия
 
 [MIT](LICENSE)
+
+## PlatformIO
+
+```bash
+pio run                 # build
+pio run -t upload       # flash
+pio device monitor      # serial log
+```
