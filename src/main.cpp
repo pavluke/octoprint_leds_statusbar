@@ -22,6 +22,8 @@
 #include "errors.h"
 #include "logger.h"
 
+#define FIRMWARE_VERSION "1.0.0"
+
 PrinterStatus getPrinterStatus(float& completion);
 void LEDsController(PrinterStatus status, float completion);
 void solid(float completion, byte color, byte brightness, bool blink, bool borders);
@@ -96,6 +98,7 @@ const LedStyle STYLES[] = {
  */
 void setup() {
   Serial.begin(115200);
+  LOG_INFO("Firmware v" FIRMWARE_VERSION);
   FastLED.addLeds<WS2812B, LED_PIN, GRB>(leds, NUM_LEDS);
 
   FastLED.clear();
